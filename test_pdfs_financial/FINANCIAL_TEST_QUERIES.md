@@ -1,0 +1,8 @@
+- What is the total debt and weighted average borrowing rate?
+- Which segment has highest YoY growth?
+- What is the approval deadline for implementation roadmap?
+- Summarize risk mitigation controls mentioned in this report.
+- What is the trend in operating margin and ROE?
+- List cash flow values for operating, investing, and financing activities.
+- What is the covenant threshold for interest coverage ratio?
+- Show KPI targets for 2027.

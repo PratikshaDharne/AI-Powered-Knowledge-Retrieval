@@ -1,0 +1,122 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Citation Viewer</title>
+    <style>
+      body { margin: 0; font-family: Arial, sans-serif; background: #f3f4f6; color: #111827; }
+      .bar { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #d1d5db; padding: 10px 14px; font-size: 13px; }
+      .wrap { display: flex; justify-content: center; padding: 16px; }
+      #container { position: relative; display: inline-block; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+      #canvas { display: block; }
+      #textLayer { position: absolute; inset: 0; pointer-events: none; }
+      #textLayer span { position: absolute; white-space: pre; transform-origin: 0 0; color: transparent; }
+      #textLayer span.hit { background: rgba(59, 130, 246, 0.45); border-radius: 2px; }
+      .warn { color: #b45309; margin-left: 8px; }
+      a { margin-left: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <strong>PDF Citation Viewer</strong>
+      <span id="meta"></span>
+      <a id="raw" href="#" target="_blank" rel="noreferrer">Open raw PDF</a>
+      <span id="note" class="warn"></span>
+    </div>
+    <div class="wrap">
+      <div id="container">
+        <canvas id="canvas"></canvas>
+        <div id="textLayer"></div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>
+      const params = new URLSearchParams(window.location.search)
+      const file = params.get('file')
+      const pageNum = Math.max(1, Number(params.get('page') || '1'))
+      const query = (params.get('q') || '').trim().toLowerCase()
+
+      const meta = document.getElementById('meta')
+      const note = document.getElementById('note')
+      const raw = document.getElementById('raw')
+
+      raw.href = file || '#'
+      meta.textContent = ` | page ${pageNum}${query ? ` | highlight: ${query}` : ''}`
+
+      function fail(msg) {
+        note.textContent = ` | ${msg}`
+      }
+
+      if (!file) {
+        fail('Missing file URL.')
+        throw new Error('Missing file URL')
+      }
+
+      if (!window.pdfjsLib) {
+        fail('PDF.js failed to load.')
+        throw new Error('pdfjsLib not loaded')
+      }
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js'
+
+      async function renderPdf() {
+        const loadingTask = pdfjsLib.getDocument({ url: file })
+        const pdf = await loadingTask.promise
+        const page = await pdf.getPage(pageNum)
+        const scale = 1.5
+        const viewport = page.getViewport({ scale })
+
+        const canvas = document.getElementById('canvas')
+        const context = canvas.getContext('2d')
+        canvas.width = Math.ceil(viewport.width)
+        canvas.height = Math.ceil(viewport.height)
+
+        const textLayer = document.getElementById('textLayer')
+        textLayer.style.width = `${canvas.width}px`
+        textLayer.style.height = `${canvas.height}px`
+        textLayer.innerHTML = ''
+
+        await page.render({ canvasContext: context, viewport }).promise
+
+        const textContent = await page.getTextContent()
+        const terms = query.split(/\s+/).filter((w) => w.length >= 2)
+        let hits = 0
+
+        textContent.items.forEach((item) => {
+          const tx = pdfjsLib.Util.transform(viewport.transform, item.transform)
+          const fontSize = Math.hypot(tx[0], tx[1])
+          const left = tx[4]
+          const top = tx[5] - fontSize
+
+          const span = document.createElement('span')
+          span.textContent = item.str
+          span.style.left = `${left}px`
+          span.style.top = `${top}px`
+          span.style.fontSize = `${fontSize}px`
+          span.style.fontFamily = item.fontName || 'sans-serif'
+
+          if (terms.length > 0) {
+            const line = String(item.str || '').toLowerCase()
+            if (terms.some((t) => line.includes(t))) {
+              span.classList.add('hit')
+              hits += 1
+            }
+          }
+
+          textLayer.appendChild(span)
+        })
+
+        if (terms.length > 0 && hits === 0) {
+          fail('No exact text-layer match on this page. Try another query word.')
+        }
+      }
+
+      renderPdf().catch((err) => {
+        console.error(err)
+        fail('Could not render highlighted view. Use "Open raw PDF".')
+      })
+    </script>
+  </body>
+</html>

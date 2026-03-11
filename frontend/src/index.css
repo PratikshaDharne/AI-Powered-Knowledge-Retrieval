@@ -1,0 +1,48 @@
+﻿@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0f172a;
+  --muted: #475569;
+  --card: rgba(255, 255, 255, 0.88);
+}
+
+body {
+  margin: 0;
+  font-family: "Manrope", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(103, 232, 249, 0.25), transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(196, 181, 253, 0.18), transparent 40%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+}
+
+.hero {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.92) 0%, rgba(237, 233, 254, 0.78) 35%, rgba(207, 250, 254, 0.78) 100%);
+}
+
+.panel {
+  backdrop-filter: blur(8px);
+  background: var(--card);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 1rem;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  padding: 1.2rem;
+}
+
+.chip-btn {
+  border: 1px solid rgb(203 213 225);
+  background: white;
+  border-radius: 0.6rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.chip-btn:hover {
+  background: #f8fafc;
+}
